@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>远程工具箱</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Font Awesome 6 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css">
+<style>
+:root{
+    --grad: linear-gradient(135deg,#667eea 0%, #764ba2 100%);
+    --radius:10px;
+    --shadow:0 8px 24px rgba(0,0,0,.08);
+    --tooltip-bg: #333;
+    --tooltip-color: #fff;
+    --selected-border: 2px solid; /* 动态绑定分类颜色 */
+    --footer-bg: #f8f9fa;
+    --footer-color: #666;
+    /* 新增背景渐变变量 */
+    --body-bg: linear-gradient(120deg, #f5f7fa 0%, #e4eaf5 100%);
+    --card-bg: rgba(255, 255, 255, 0.95); /* 卡片半透明背景 */
+    
+    /* 四个分类专属颜色 */
+    --category-remote: #4285f4; /* 远程工具 - 谷歌蓝 */
+    --category-office: #28a745; /* 办公软件 - 成功绿 */
+    --category-common: #ffc107; /* 常用软件 - 警告黄 */
+    --category-system: #dc3545; /* 系统工具 - 危险红 */
+    
+    /* 分类对应的选中背景色（浅色版） */
+    --selected-bg-remote: #e8f0fe;
+    --selected-bg-office: #e6f4ea;
+    --selected-bg-common: #fff8e6;
+    --selected-bg-system: #fce8e6;
+    
+    /* 图标统一尺寸（与其他字体图标保持一致） */
+    --icon-size: 24px;
+}
+body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    /* 美观背景：渐变+轻微纹理 */
+    background: var(--body-bg);
+    background-attachment: fixed; /* 固定背景，滚动不重复 */
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+    padding:0;
+    /* 可选：添加极淡的噪点纹理（通过伪元素实现） */
+    position: relative;
+}
+/* 伪元素添加轻微纹理，增强质感 */
+body::before{
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23c9d1e0' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
+    opacity: 0.6;
+    z-index: -1; /* 放在背景最底层 */
+}
+.card{
+    width:100%;
+    min-height:100vh;
+    background: var(--card-bg); /* 半透明卡片背景，与页面背景融合 */
+    border-radius:0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); /* 轻微阴影增强层次感 */
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    backdrop-filter: blur(8px); /* 毛玻璃效果，高级感拉满 */
+    -webkit-backdrop-filter: blur(8px); /* 兼容Safari */
+}
+.header{
+    background:var(--grad);
+    color:#fff;
+    padding:18px 26px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:20px;
+    position:sticky;
+    top:0;
+    z-index:100;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); /* 头部轻微阴影 */
+}
+.header .left{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+.header .left span{
+    margin-left:0;
+    font-size:17px;
+    opacity:.9;
+}
+.header .right{
+    font-size:17px;
+    opacity:.9;
+}
+#clock{
+    display:inline-block;
+    min-width:140px;
+    text-align:right;
+}
+.content{
+    display:flex;
+    padding:24px;
+    gap:24px;
+    max-width:1600px;
+    margin:0 auto;
+    width:100%;
+    box-sizing:border-box;
+    flex:1;
+}
+.col{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:24px;
+}
+.section h3{
+    margin:0 0 16px;
+    font-size:18px;
+    color:#555;
+    letter-spacing:.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:600;
+}
+/* 标题左侧小竖线 - 绑定分类颜色 */
+.section-remote h3::before{
+    background: var(--category-remote);
+}
+.section-office h3::before{
+    background: var(--category-office);
+}
+.section-common h3::before{
+    background: var(--category-common);
+}
+.section-system h3::before{
+    background: var(--category-system);
+}
+.section h3::before{
+    content:'';
+    display:block;
+    width:4px;
+    height:20px;
+    border-radius:2px;
+}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+    gap:16px;
+}
+/* 按钮容器 - 用于定位注释框 */
+.grid-item {
+    position: relative;
+}
+.grid a{
+    text-decoration:none;
+    border:none;
+    border-radius:var(--radius);
+    background: rgba(246, 247, 250, 0.8); /* 按钮半透明背景 */
+    color:#333;
+    font-size:14px;
+    padding:16px 12px;
+    cursor:pointer;
+    transition:all .2s ease;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    box-sizing:border-box;
+    text-align:center;
+    min-height:100px;
+    justify-content:center;
+    backdrop-filter: blur(4px); /* 按钮轻微毛玻璃 */
+    border: 1px solid rgba(255, 255, 255, 0.5); /* 细边框增强质感 */
+}
+/* 图片图标样式（关键）- 与字体图标保持一致大小和对齐 */
+.grid a .img-icon {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    object-fit: contain; /* 保持图片比例，不拉伸 */
+    vertical-align: middle; /* 与文字垂直对齐 */
+    background: transparent; /* 确保透明背景图片正常显示 */
+}
+/* 选中状态 - 按分类区分背景色和边框色 */
+.grid-remote a.selected {
+    background: var(--selected-bg-remote) !important;
+    border-color: var(--category-remote);
+    --selected-border-color: var(--category-remote);
+    font-weight: 500;
+    box-shadow: 0 4px 15px rgba(66, 133, 244, 0.15);
+}
+.grid-office a.selected {
+    background: var(--selected-bg-office) !important;
+    border-color: var(--category-office);
+    --selected-border-color: var(--category-office);
+    font-weight: 500;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.15);
+}
+.grid-common a.selected {
+    background: var(--selected-bg-common) !important;
+    border-color: var(--category-common);
+    --selected-border-color: var(--category-common);
+    font-weight: 500;
+    box-shadow: 0 4px 15px rgba(255, 193, 7, 0.15);
+}
+.grid-system a.selected {
+    background: var(--selected-bg-system) !important;
+    border-color: var(--category-system);
+    --selected-border-color: var(--category-system);
+    font-weight: 500;
+    box-shadow: 0 4px 15px rgba(220, 53, 69, 0.15);
+}
+/* 鼠标悬浮效果 */
+.grid-remote a:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 16px rgba(66, 133, 244, 0.12);
+    background: rgba(240, 245, 255, 0.9);
+    border-color: rgba(66, 133, 244, 0.2);
+}
+.grid-office a:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 16px rgba(40, 167, 69, 0.12);
+    background: rgba(240, 249, 240, 0.9);
+    border-color: rgba(40, 167, 69, 0.2);
+}
+.grid-common a:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 16px rgba(255, 193, 7, 0.12);
+    background: rgba(255, 252, 240, 0.9);
+    border-color: rgba(255, 193, 7, 0.2);
+}
+.grid-system a:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 16px rgba(220, 53, 69, 0.12);
+    background: rgba(255, 240, 240, 0.9);
+    border-color: rgba(220, 53, 69, 0.2);
+}
+/* 图标颜色 - 按分类区分（仅字体图标） */
+.grid-remote .ico{
+    color: var(--category-remote);
+    font-size:var(--icon-size);
+}
+.grid-office .ico{
+    color: var(--category-office);
+    font-size:var(--icon-size);
+}
+.grid-common .ico{
+    color: var(--category-common);
+    font-size:var(--icon-size);
+}
+.grid-system .ico{
+    color: var(--category-system);
+    font-size:var(--icon-size);
+}
+/* 高亮按钮（ToDesk精简版）特殊处理 - 保持原有黄色调但优化 */
+a.highlight{
+    background: rgba(255, 243, 205, 0.9) !important;
+    color:#856404 !important;
+    font-weight:bold;
+    border-color: rgba(255, 225, 107, 0.5);
+}
+a.highlight.selected {
+    border-color: #ffc107;
+    background: rgba(255, 248, 225, 0.95) !important;
+    box-shadow: 0 4px 15px rgba(255, 193, 7, 0.15);
+}
+
+/* 注释框样式 */
+.tooltip {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(51, 51, 51, 0.95); /* 注释框半透明背景 */
+    color: var(--tooltip-color);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    width: 220px;
+    max-width: 280px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.15);
+    z-index: 100;
+    transition: all .3s ease;
+    pointer-events: none; /* 避免遮挡按钮 */
+    text-align: left;
+    line-height: 1.4;
+    backdrop-filter: blur(2px);
+}
+/* 注释框箭头 */
+.tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: rgba(51, 51, 51, 0.95) transparent transparent transparent;
+}
+/* 鼠标悬浮或按钮选中时显示注释框 */
+.grid-item:hover .tooltip,
+.grid a.selected + .tooltip {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* 页脚样式 */
+.footer{
+    background: rgba(248, 249, 250, 0.8);
+    color: var(--footer-color);
+    padding: 16px 26px;
+    font-size: 13px;
+    text-align: center;
+    border-top: 1px solid rgba(238, 238, 238, 0.7);
+    line-height: 1.6;
+    backdrop-filter: blur(4px);
+}
+.footer a{
+    color: var(--category-remote); /* 页脚链接使用远程工具的蓝色 */
+    text-decoration: none;
+    margin: 0 4px;
+    transition: color .2s ease;
+}
+.footer a:hover{
+    text-decoration: underline;
+    color: #2a69d0;
+}
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+    .grid {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+}
+@media (max-width: 992px) {
+    .content{
+        flex-direction:column;
+        padding:16px;
+        gap:20px;
+    }
+    .grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    }
+    .tooltip {
+        width: 180px;
+    }
+}
+@media (max-width: 768px) {
+    .grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+    .header{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:8px;
+        padding:14px 16px;
+    }
+    .header .left{
+        flex-direction:column;
+        gap:4px;
+    }
+    .header .left, .header .right{
+        font-size:16px;
+    }
+    .header .left span{
+        font-size:14px;
+    }
+    #clock{
+        text-align:left;
+        min-width:unset;
+    }
+    .footer{
+        padding:12px 16px;
+        font-size:12px;
+    }
+}
+@media (max-width: 576px) {
+    .grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+    .grid a{
+        padding:12px 8px;
+        min-height:90px;
+        font-size:13px;
+    }
+    /* 响应式下图片图标缩小 */
+    .grid a .img-icon,
+    .grid .ico{
+        font-size:20px;
+        width:20px;
+        height:20px;
+    }
+    .tooltip{
+        width:150px;
+        font-size:11px;
+    }
+    .footer{
+        line-height:1.8;
+    }
+}
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <div class="left">
+            <span>远程工具箱</span>
+            <span>（建议收藏当前网址，按 Ctrl+D 即可收藏）</span>
+            <span>闲鱼：U点快C盘优化</span>
+        </div>
+        <div class="right"><span id="clock"></span></div>
+    </div>
+
+    <div class="content">
+        <!-- 左侧 60% -->
+        <div class="col" style="flex:6;">
+            <!-- 远程工具 - 谷歌蓝 -->
+            <div class="section section-remote">
+                <h3>远程工具</h3>
+                <div class="grid grid-remote">
+                    <!-- 每个按钮包裹在grid-item中，添加注释框 -->
+                    <div class="grid-item">
+                        <a href="https://dl.todesk.com/windows/ToDesk_Lite.exe" target="_blank" class="highlight" onclick="toggleSelected(this)">
+                            <!-- 关键修改：使用相对路径引用同目录的PNG图片 -->
+                            <!-- 替换为你的图片文件名（例如 todesk-icon.png） -->
+                            <img src="todesk.png" class="img-icon" alt="ToDesk图标" 
+                                 onerror="this.src='default-remote-icon.png';" />
+                            <span>ToDesk精简版（无需安装，优先下载）</span>
+                        </a>
+                        <div class="tooltip">
+                            ✅ 无需安装，解压即可使用<br>
+                            ✅ 占用内存小，启动快速<br>
+                            ✅ 支持远程控制、文件传输<br>
+                            ✅ 适合临时远程协助场景
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://down.oray.com/sunlogin/windows/SunloginClientSOS_1.2.0.53483.exe" target="_blank" onclick="toggleSelected(this)">
+                            <!-- 关键修改：使用相对路径引用同目录的PNG图片 -->
+                            <!-- 替换为你的图片文件名（例如 todesk-icon.png） -->
+                            <img src="sun.png" class="img-icon" alt="向日葵远程图标" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>向日葵精简版</span>
+                        </a>
+                        <div class="tooltip">
+                            ✅ 免注册免登录<br>
+                            ✅ 体积小巧，极速下载<br>
+                            ✅ 支持无人值守功能<br>
+                            ✅ 兼容各种网络环境
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://dl.todesk.com/irrigation/ToDesk_4.8.2.2.exe" target="_blank" onclick="toggleSelected(this)">
+                        <!-- 关键修改：使用相对路径引用同目录的PNG图片 -->
+                        <!-- 替换为你的图片文件名（例如 todesk-icon.png） -->
+                        <img src="todesk.png" class="img-icon" alt="ToDesk图标" 
+                                 onerror="this.src='default-remote-icon.png';" />
+                        <span>ToDesk完整版</span>
+                        </a>
+                        <div class="tooltip">
+                            ✨ 包含全部高级功能<br>
+                            ✨ 支持多屏幕控制、画质调节<br>
+                            ✨ 企业级安全加密<br>
+                            ✨ 适合长期使用场景
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://dw.oray.com/sunlogin/windows/AweSun_15.8.5.21451_x64.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="sun.png" class="img-icon" alt="向日葵远程图标" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>向日葵完整版</span>
+                        </a>
+                        <div class="tooltip">
+                            ✨ 完整功能套件<br>
+                            ✨ 支持远程开机、摄像头控制<br>
+                            ✨ 自定义分辨率<br>
+                            ✨ 多设备管理功能
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://meeting.tencent.com/download/" target="_blank" onclick="toggleSelected(this)">
+                            <img src="tencent.png" class="img-icon" alt="腾讯会议图标" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>腾讯会议（海外用户下载）</span>
+                        </a>
+                        <div class="tooltip">
+                            🌐 海外服务器优化<br>
+                            🌐 支持视频会议、屏幕共享<br>
+                            🌐 跨国网络连接稳定<br>
+                            🌐 最多支持300人同时在线
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 常用软件 - 警告黄 -->
+            <div class="section section-common">
+                <h3>常用软件</h3>
+                <div class="grid grid-common">
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/133home/shop/驱动总裁_V2.20.0.3.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="qudong.png" class="img-icon" alt="qudong" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>驱动总裁免登录单文件版</span>
+                        </a>
+                        <div class="tooltip">
+                            ✅ 免登录免激活<br>
+                            ✅ 集成万能驱动库<br>
+                            ✅ 离线可用，无需网络<br>
+                            ✅ 自动检测缺失驱动
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/159home/drv/DrvCeo_V2.19.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="qudong.png" class="img-icon" alt="qudong" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>DrvCeo万能网卡驱动</span>
+                        </a>
+                        <div class="tooltip">
+                            🌐 专注网卡驱动修复<br>
+                            🌐 支持上千种网卡型号<br>
+                            🌐 解决无网络无法装驱动问题<br>
+                            🌐 离线安装包，无需联网
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/135/drv/q驱动精灵9.7.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="jingling.png" class="img-icon" alt="jingling" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>驱动精灵</span>
+                        </a>
+                        <div class="tooltip">
+                            🛠️ 老牌驱动管理软件<br>
+                            🛠️ 驱动更新、备份、还原<br>
+                            🛠️ 硬件检测功能<br>
+                            🛠️ 支持驱动卸载清理
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://store.steampowered.com/about/" target="_blank" onclick="toggleSelected(this)">
+                            <img src="steam.png" class="img-icon" alt="steam" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>Steam官方下载</span>
+                        </a>
+                        <div class="tooltip">
+                            🎮 全球最大游戏平台<br>
+                            🎮 购买、下载、管理游戏<br>
+                            🎮 支持云存档、成就系统<br>
+                            🎮 社区交流功能
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://www.nvidia.cn/drivers/lookup/" target="_blank" onclick="toggleSelected(this)">
+                            <i class="ico fa-solid fa-display"></i>
+                            <span>NVIDIA显卡官网驱动</span>
+                        </a>
+                        <div class="tooltip">
+                            🖥️ 官方最新驱动<br>
+                            🖥️ 优化游戏性能<br>
+                            🖥️ 支持最新显卡型号<br>
+                            🖥️ 无捆绑软件，纯净安全
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://www.amd.com/zh-cn/support/download/drivers.html" target="_blank" onclick="toggleSelected(this)">
+                            <i class="ico fa-solid fa-microchip"></i>
+                            <span>AMD处理器和显卡驱动</span>
+                        </a>
+                        <div class="tooltip">
+                            ⚙️ AMD官方驱动中心<br>
+                            ⚙️ 支持Ryzen处理器优化<br>
+                            ⚙️ Radeon显卡驱动<br>
+                            ⚙️ 提升硬件性能表现
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://www.asus.com.cn/supportonly/armoury%20crate/helpdesk_download/" target="_blank" onclick="toggleSelected(this)">
+                            <i class="ico fa-solid fa-palette"></i>
+                            <span>华硕Armoury Crate下载</span>
+                        </a>
+                        <div class="tooltip">
+                            🎨 华硕设备管理软件<br>
+                            🎨 灯光效果控制<br>
+                            🎨 性能模式调节<br>
+                            🎨 硬件状态监控
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧 40% -->
+        <div class="col" style="flex:4;">
+            <!-- 办公软件 - 成功绿 -->
+            <div class="section section-office">
+                <h3>办公软件</h3>
+                <div class="grid grid-office">
+                    <div class="grid-item">
+                        <a href="https://dldir1v6.qq.com/weixin/Universal/Windows/WeChatWin.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="wx.jpg" class="img-icon" alt="微信" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>微信</span>
+                        </a>
+                        <div class="tooltip">
+                            💬 即时通讯工具<br>
+                            💬 文件传输、语音视频通话<br>
+                            💬 小程序、公众号功能<br>
+                            💬 办公协作必备
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://dldir1v6.qq.com/qqfile/qq/QQNT/Windows/QQ_9.9.21_250904_x64_01.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="qq.jpg" class="img-icon" alt="qq" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>QQ</span>
+                        </a>
+                        <div class="tooltip">
+                            💬 经典社交软件<br>
+                            💬 多人群聊、文件传输<br>
+                            💬 屏幕分享、远程协助<br>
+                            💬 丰富的表情和气泡
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://www.huorong.cn/person" target="_blank" onclick="toggleSelected(this)">
+                            <img src="huorong.png" class="img-icon" alt="huorong" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>火绒安全软件</span>
+                        </a>
+                        <div class="tooltip">
+                            🛡️ 轻巧无广告<br>
+                            🛡️ 病毒查杀、防火墙<br>
+                            🛡️ 弹窗拦截、恶意软件清理<br>
+                            🛡️ 低资源占用
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/133home/shop/sogou_pinyin_guanwang_15.5c.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="sougou.jpg" class="img-icon" alt="sougou" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>搜狗输入法</span>
+                        </a>
+                        <div class="tooltip">
+                            ⌨️ 智能拼音输入<br>
+                            ⌨️ 海量词库、自动联想<br>
+                            ⌨️ 自定义皮肤、快捷键<br>
+                            ⌨️ 生僻字输入支持
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://www.7-zip.org/a/7z2409-x64.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="7zip.jpg" class="img-icon" alt="7zip" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>7-ZIP压缩</span>
+                        </a>
+                        <div class="tooltip">
+                            📦 开源免费压缩软件<br>
+                            📦 支持多种压缩格式<br>
+                            📦 高压缩比，速度快<br>
+                            📦 无广告，体积小巧
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="https://guanjia.lenovo.com.cn/download/lenovopcmanager_apps.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="lenovo.jpg" class="img-icon" alt="lenovo" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>联想电脑管家</span>
+                        </a>
+                        <div class="tooltip">
+                            🔧 联想设备专用管理工具<br>
+                            🔧 硬件检测、驱动更新<br>
+                            🔧 性能优化、散热控制<br>
+                            🔧 电池健康管理
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统工具 - 危险红 -->
+            <div class="section section-system">
+                <h3>系统工具</h3>
+                <div class="grid grid-system">
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/133home/shop/关闭杀毒_Windows%20Defender.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="defender.png" class="img-icon" alt="defender" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>关闭Win10/11自带杀毒</span>
+                        </a>
+                        <div class="tooltip">
+                            🚫 一键关闭Windows Defender<br>
+                            🚫 解决杀毒软件拦截问题<br>
+                            🚫 提升系统运行速度<br>
+                            🚫 适合专业用户使用
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/133home/shop/关闭系统更新.exe" target="_blank" onclick="toggleSelected(this)">
+                            <img src="update.jpg" class="img-icon" alt="update" 
+                            onerror="this.src='default-remote-icon.png';" />
+                            <span>关闭系统自动更新</span>
+                        </a>
+                        <div class="tooltip">
+                            ⏸️ 暂停Windows自动更新<br>
+                            ⏸️ 避免更新导致的兼容性问题<br>
+                            ⏸️ 节省网络带宽和系统资源<br>
+                            ⏸️ 可随时恢复更新
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/133/soft/HEU_KMS_Activator.exe" target="_blank" onclick="toggleSelected(this)">
+                            <i class="ico fa-solid fa-key"></i>
+                            <span>HEU KMS电脑激活</span>
+                        </a>
+                        <div class="tooltip">
+                            🔑 Windows和Office激活工具<br>
+                            🔑 支持多版本激活<br>
+                            🔑 本地激活，无需联网<br>
+                            🔑 操作简单，一键激活
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/133home/shop/net3.5.exe" target="_blank" onclick="toggleSelected(this)">
+                            <i class="ico fa-solid fa-cube"></i>
+                            <span>微软Framework Net3.5下载</span>
+                        </a>
+                        <div class="tooltip">
+                            🧩 必备系统组件<br>
+                            🧩 支持老旧软件运行<br>
+                            🧩 离线安装包，无需联网<br>
+                            🧩 兼容Win10/11全版本
+                        </div>
+                    </div>
+                    
+                    <div class="grid-item">
+                        <a href="http://11.37su.com/d/133home/shop/Scku.exe" target="_blank" onclick="toggleSelected(this)">
+                            <i class="ico fa-solid fa-toolbox"></i>
+                            <span>最新版常用运行库</span>
+                        </a>
+                        <div class="tooltip">
+                            📚 游戏和软件必备运行库<br>
+                            📚 包含VC++、DirectX等<br>
+                            📚 解决"缺少dll文件"错误<br>
+                            📚 一键安装，全面覆盖
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚版权信息 -->
+    <div class="footer">
+        Copyright © 2025 ★远程软件下载 
+        免责声明:所有软件均收集自网络，仅用于学习交流，请勿用于商业用途。
+        如有侵权请联系删除，邮箱：<a href="mailto:1015585041@qq.com" target="_blank">1015585041@qq.com</a>
+    </div>
+</div>
+
+<script>
+/* 动态时间：yyyy-mm-dd HH:MM:ss */
+function fillClock(){
+    const d=new Date();
+    const y=d.getFullYear();
+    const m=String(d.getMonth()+1).padStart(2,'0');
+    const day=String(d.getDate()).padStart(2,'0');
+    const h=String(d.getHours()).padStart(2,'0');
+    const min=String(d.getMinutes()).padStart(2,'0');
+    const s=String(d.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent=`${y}-${m}-${day} ${h}:${min}:${s}`;
+}
+fillClock();
+setInterval(fillClock,1000);
+
+/* 按 Ctrl+D 收藏提示 */
+document.addEventListener('keydown',e=>{
+    if(e.ctrlKey && e.key==='d'){
+        alert('按 Ctrl+D 收藏本页！');
+    }
+});
+
+/* 切换选中状态 */
+function toggleSelected(element) {
+    // 切换selected类
+    element.classList.toggle('selected');
+    
+    // 可选：取消默认跳转，先显示选中效果再跳转
+    // e.preventDefault();
+    // setTimeout(() => {
+    //   window.open(element.href, '_blank');
+    // }, 300);
+}
+
+/* 点击空白处取消所有选中状态 */
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.grid a')) {
+        document.querySelectorAll('.grid a.selected').forEach(link => {
+            link.classList.remove('selected');
+        });
+    }
+});
+</script>
+</body>
+</html>
